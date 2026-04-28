@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>成語挑戰 - 手機版</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --text-color: #2c3e50;
+            --bg-color: #f0f3f6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            color: var(--text-color);
+            /* 避免手機上長按選取文字 */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #game-container {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 400px;
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        #stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            background: #f8f9fa;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        #meaning-display {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #fff9db;
+            border-radius: 15px;
+            text-align: left;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            border: 1px solid #ffe066;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        button {
+            padding: 16px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e6ed;
+            background: white;
+            color: var(--text-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 手機點擊效果 */
+        button:active {
+            transform: scale(0.98);
+            background: #f1f3f5;
+        }
+
+        button.correct {
+            background: var(--success-color) !important;
+            border-color: var(--success-color);
+            color: white;
+        }
+
+        button.wrong {
+            background: var(--error-color) !important;
+            border-color: var(--error-color);
+            color: white;
+        }
+
+        #feedback {
+            margin: 15px 0;
+            height: 24px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        #next-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            width: 100%;
+            font-weight: bold;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>成語温習</h1>
+    <div id="stats">
+        <span>得分: <span id="score">0</span></span>
+        <span>進度: <span id="question-count">0</span>/30</span>
+    </div>
+    
+    <div id="meaning-display">載入中...</div>
+    
+    <div class="options-grid" id="options"></div>
+
+    <div id="feedback"></div>
+    <button id="next-btn" onclick="nextQuestion()">下一題</button>
+</div>
+
+<script>
+    const idiomData = [
+        { word: "韜光養晦", meaning: "隱藏才能，不使外露。" },
+        { word: "奼紫嫣紅", meaning: "形容花開得鮮艷嬌美。" },
+        { word: "花團錦簇", meaning: "形容花開得茂盛。也形容五彩繽紛、繁華亮麗。" },
+        { word: "青紅皂白", meaning: "比喻事情的是非情節或原因。" },
+        { word: "翠色慾流", meaning: "翠綠的顏色濃得像要流下來。" },
+        { word: "花紅柳綠", meaning: "形容春天百花齊放的美景。" },
+        { word: "白虹貫日", meaning: "古人認為是變亂或大難將至的徵兆。" },
+        { word: "烏煙瘴氣", meaning: "比喻社會黑暗或環境汙穢混亂。" },
+        { word: "固若金湯", meaning: "形容防守非常堅固。" },
+        { word: "紫氣東來", meaning: "比喻祥瑞降臨。" },
+        { word: "信口雌黃", meaning: "比喻不顧事實，隨口亂說。" },
+        { word: "縈青繚白", meaning: "形容山水環繞的美景。" },
+        { word: "粉墨登場", meaning: "化妝上台演戲。後多指壞人登上舞台。" },
+        { word: "安步當車", meaning: "形容悠閒自在。" },
+        { word: "暗渡陳倉", meaning: "比喻暗中採取行動。" },
+        { word: "按圖索驥", meaning: "比喻按照線索去尋找。" },
+        { word: "程門立雪", meaning: "比喻尊師重道，誠懇求教。" },
+        { word: "班門弄斧", meaning: "比喻在行家面前賣弄本領。" },
+        { word: "兵不厭詐", meaning: "指軍事上不排除用偽裝手段。" },
+        { word: "三顧茅廬", meaning: "比喻誠心誠意地邀請他人。" },
+        { word: "病入膏肓", meaning: "比喻病情或事態嚴重到不可收拾。" },
+        { word: "罄竹難書", meaning: "形容罪狀極多。" },
+        { word: "尸位素餐", meaning: "佔著職位而不做事。" },
+        { word: "毛遂自薦", meaning: "比喻自告勇，推薦自己。" },
+        { word: "一言九鼎", meaning: "形容說話分量極重。" },
+        { word: "刎頸之交", meaning: "形容同生死、共患難的朋友。" },
+        { word: "脣亡齒寒", meaning: "比喻關係密切，利害相關。" },
+        { word: "朱輪華轂", meaning: "借指高官顯貴。" },
+        { word: "金聲玉振", meaning: "比喻人才德兼備，學識淵博。" },
+        { word: "如火如荼", meaning: "形容氣勢旺盛，氣氛熱烈。" }
+    ];
+
+    let score = 0;
+    let currentCount = 0;
+    let currentQuestion = null;
+    let answered = false;
+    let remainingIdioms = [...idiomData];
+
+    function initGame() {
+        score = 0;
+        currentCount = 0;
+        remainingIdioms = [...idiomData];
+        document.getElementById('score').innerText = score;
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (currentCount >= 30 || remainingIdioms.length === 0) {
+            alert(`測驗完成！你的總分是: ${score}/30`);
+            initGame();
+            return;
+        }
+
+        answered = false;
+        currentCount++;
+        document.getElementById('question-count').innerText = currentCount;
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').style.display = 'none';
+
+        const randomIndex = Math.floor(Math.random() * remainingIdioms.length);
+        currentQuestion = remainingIdioms.splice(randomIndex, 1)[0];
+        document.getElementById('meaning-display').innerText = currentQuestion.meaning;
+
+        let options = [currentQuestion.word];
+        while (options.length < 4) {
+            let randomWord = idiomData[Math.floor(Math.random() * idiomData.length)].word;
+            if (!options.includes(randomWord)) {
+                options.push(randomWord);
+            }
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedBtn, selectedWord) {
+        if (answered) return;
+        answered = true;
+
+        const correctWord = currentQuestion.word;
+        const feedback = document.getElementById('feedback');
+        const buttons = document.querySelectorAll('#options button');
+
+        if (selectedWord === correctWord) {
+            selectedBtn.classList.add('correct');
+            feedback.innerText = "正確！✓";
+            feedback.style.color = "var(--success-color)";
+            score++;
+            document.getElementById('score').innerText = score;
+        } else {
+            selectedBtn.classList.add('wrong');
+            feedback.innerText = `答錯了，應是：${correctWord}`;
+            feedback.style.color = "var(--error-color)";
+            buttons.forEach(btn => {
+                if (btn.innerText === correctWord) btn.classList.add('correct');
+            });
+        }
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    initGame();
+</script>
+</body>
+</html>
